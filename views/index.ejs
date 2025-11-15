@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LogSentinel Test App</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="container">
+    <header class="app-header">
+      <h1>LogSentinel SDK Test Application</h1>
+      <p>Test all endpoints to verify request, response, and error capture</p>
+    </header>
+
+    <div class="toast" id="toast"></div>
+
+    <!-- Endpoint 1: Random Fact -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>GET /api/random-fact</strong> - Response body capture test
+      </div>
+      <div class="collapse-content">
+        <p>Returns a random pharmacy fact. Tests response body capture and headers.</p>
+        <button onclick="testRandomFact()">Send Request</button>
+        <div class="response-area" id="response-random-fact"></div>
+      </div>
+    </div>
+
+    <!-- Endpoint 2: Reverse Text -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>GET /api/reverse-text</strong> - Query parameter handling
+      </div>
+      <div class="collapse-content">
+        <p>Reverses input text. Tests query parameter capture and response body.</p>
+        <input type="text" id="text-input" placeholder="Enter text to reverse" />
+        <button onclick="testReverseText()">Send Request</button>
+        <div class="response-area" id="response-reverse-text"></div>
+      </div>
+    </div>
+
+    <!-- Endpoint 3: Slow Response -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>GET /api/slow-response</strong> - Async behavior and duration test
+      </div>
+      <div class="collapse-content">
+        <p>Delays response by 1-3 seconds. Tests async logging and duration calculation.</p>
+        <button onclick="testSlowResponse()">Send Request</button>
+        <div class="response-area" id="response-slow"></div>
+      </div>
+    </div>
+
+    <!-- Endpoint 4: Shout -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>POST /api/shout</strong> - Request and response body capture
+      </div>
+      <div class="collapse-content">
+        <p>Converts message to uppercase. Tests request and response body capture.</p>
+        <input type="text" id="shout-input" placeholder="Enter message" />
+        <button onclick="testShout()">Send Request</button>
+        <div class="response-area" id="response-shout"></div>
+      </div>
+    </div>
+
+    <!-- Endpoint 5: Area Circle -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>POST /api/math/area-circle</strong> - JSON input and numeric output
+      </div>
+      <div class="collapse-content">
+        <p>Calculates circle area. Tests JSON input parsing and numeric response.</p>
+        <input type="number" id="radius-input" placeholder="Enter radius" step="0.1" />
+        <button onclick="testAreaCircle()">Send Request</button>
+        <div class="response-area" id="response-area-circle"></div>
+      </div>
+    </div>
+
+    <!-- Endpoint 6: Convert Temperature -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>POST /api/fun/convert-temperature</strong> - Data conversion test
+      </div>
+      <div class="collapse-content">
+        <p>Converts Celsius to Fahrenheit. Tests data transformation and response formatting.</p>
+        <input type="number" id="celsius-input" placeholder="Enter Celsius" step="0.1" />
+        <button onclick="testConvertTemperature()">Send Request</button>
+        <div class="response-area" id="response-temperature"></div>
+      </div>
+    </div>
+
+    <!-- Endpoint 7: Random Error -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>GET /api/trigger-random-error</strong> - Random error capture
+      </div>
+      <div class="collapse-content">
+        <p>Throws a random runtime error. Tests error capture, stack traces, and error logging.</p>
+        <button onclick="testRandomError()">Send Request</button>
+        <div class="response-area" id="response-random-error"></div>
+      </div>
+    </div>
+
+    <!-- Endpoint 8: Custom Error -->
+    <div class="collapse-section">
+      <div class="collapse-header" onclick="toggleCollapse(this)">
+        <strong>GET /api/custom-error</strong> - Controlled error response
+      </div>
+      <div class="collapse-content">
+        <p>Returns custom HTTP error codes (418, 422, 429). Tests controlled error handling.</p>
+        <button onclick="testCustomError()">Send Request</button>
+        <div class="response-area" id="response-custom-error"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleCollapse(header) {
+      const content = header.nextElementSibling;
+      content.classList.toggle('active');
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.className = 'toast' + (isError ? ' error' : ' success');
+      toast.style.display = 'block';
+      setTimeout(() => { toast.style.display = 'none'; }, 3000);
+    }
+
+    function displayResponse(elementId, data, isError = false) {
+      const element = document.getElementById(elementId);
+      element.className = 'response-area' + (isError ? ' error' : ' success');
+      element.textContent = JSON.stringify(data, null, 2);
+    }
+
+    async function testRandomFact() {
+      try {
+        const response = await fetch('/api/random-fact');
+        const data = await response.json();
+        displayResponse('response-random-fact', data);
+        showToast('Request completed');
+      } catch (err) {
+        displayResponse('response-random-fact', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+
+    async function testReverseText() {
+      const text = document.getElementById('text-input').value;
+      if (!text) {
+        showToast('Please enter text', true);
+        return;
+      }
+      try {
+        const response = await fetch(`/api/reverse-text?text=${encodeURIComponent(text)}`);
+        const data = await response.json();
+        displayResponse('response-reverse-text', data, !response.ok);
+        showToast(response.ok ? 'Request completed' : 'Request failed', !response.ok);
+      } catch (err) {
+        displayResponse('response-reverse-text', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+
+    async function testSlowResponse() {
+      showToast('Request sent, waiting for response...');
+      try {
+        const response = await fetch('/api/slow-response');
+        const data = await response.json();
+        displayResponse('response-slow', data);
+        showToast('Request completed');
+      } catch (err) {
+        displayResponse('response-slow', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+
+    async function testShout() {
+      const message = document.getElementById('shout-input').value;
+      if (!message) {
+        showToast('Please enter a message', true);
+        return;
+      }
+      try {
+        const response = await fetch('/api/shout', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ message })
+        });
+        const data = await response.json();
+        displayResponse('response-shout', data, !response.ok);
+        showToast(response.ok ? 'Request completed' : 'Request failed', !response.ok);
+      } catch (err) {
+        displayResponse('response-shout', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+
+    async function testAreaCircle() {
+      const radius = document.getElementById('radius-input').value;
+      if (!radius) {
+        showToast('Please enter radius', true);
+        return;
+      }
+      try {
+        const response = await fetch('/api/math/area-circle', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ radius: parseFloat(radius) })
+        });
+        const data = await response.json();
+        displayResponse('response-area-circle', data, !response.ok);
+        showToast(response.ok ? 'Request completed' : 'Request failed', !response.ok);
+      } catch (err) {
+        displayResponse('response-area-circle', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+
+    async function testConvertTemperature() {
+      const celsius = document.getElementById('celsius-input').value;
+      if (!celsius) {
+        showToast('Please enter temperature', true);
+        return;
+      }
+      try {
+        const response = await fetch('/api/fun/convert-temperature', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ celsius: parseFloat(celsius) })
+        });
+        const data = await response.json();
+        displayResponse('response-temperature', data, !response.ok);
+        showToast(response.ok ? 'Request completed' : 'Request failed', !response.ok);
+      } catch (err) {
+        displayResponse('response-temperature', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+
+    async function testRandomError() {
+      try {
+        const response = await fetch('/api/trigger-random-error');
+        const data = await response.json();
+        displayResponse('response-random-error', data, true);
+        showToast('Error captured successfully');
+      } catch (err) {
+        displayResponse('response-random-error', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+
+    async function testCustomError() {
+      try {
+        const response = await fetch('/api/custom-error');
+        const data = await response.json();
+        displayResponse('response-custom-error', data, !response.ok);
+        showToast(`Error ${data.code} captured`);
+      } catch (err) {
+        displayResponse('response-custom-error', { error: err.message }, true);
+        showToast('Request failed', true);
+      }
+    }
+  </script>
+</body>
+</html>
